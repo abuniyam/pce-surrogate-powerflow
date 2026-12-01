@@ -9,11 +9,13 @@ class FakeLoads:
         self.current = None
         self.values = {}
 
+    def AllNames(self):
+        return sorted(self.names)
+
     def Name(self, name):
         if name not in self.names:
-            return 0
+            raise KeyError(name)
         self.current = name
-        return 1
 
     def kW(self, value):
         self.values[self.current] = value
