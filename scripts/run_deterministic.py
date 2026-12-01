@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Run the first reproducible deterministic OpenDSS check."""
+"""Run a reproducible deterministic OpenDSS check."""
 
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
 from pathlib import Path
 
@@ -12,7 +13,23 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from pce_powerflow.power_flow import circuit_summary, compile_snapshot, voltage_at_node  # noqa: E402
+from pce_powerflow.power_flow import (
+    circuit_summary,
+    compile_snapshot,
+    set_load_kw,
+    voltage_at_node,
+)
+
+
+def load_baseline_csv(path: Path) -> tuple[list[str], list[float]]:
+    with path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        raise ValueError(f"No baseline rows found in {path}")
+    return (
+        [row["load_name"] for row in rows],
+        [float(row["mean_kw"]) for row in rows],
+    )
 
 
 def main() -> None:
@@ -21,29 +38,44 @@ def main() -> None:
         "--master",
         type=Path,
         default=ROOT / "data/European_LV_Test_Feeder/Master_snapshot.dss",
-        help="Path to the feeder Master.dss",
+        help="Path to the feeder snapshot master",
+    )
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=ROOT / "data/European_LV_Test_Feeder/baseline_loads_0926.csv",
+        help="09:26 baseline CSV; used automatically when present",
     )
     parser.add_argument(
         "--node",
-        default="899.2",
-        help="OpenDSS node whose voltage should be reported, e.g. 899.2",
+        default="899.1",
+        help="OpenDSS node whose voltage should be reported; 899.1 is phase A at Bus 899",
     )
     args = parser.parse_args()
 
     dss = compile_snapshot(args.master)
+    operating_point = "1 kW placeholder loads"
+
+    if args.baseline.exists():
+        names, values = load_baseline_csv(args.baseline)
+        set_load_kw(dss, names, values)
+        dss.Solution.Solve()
+        operating_point = "IEEE residential profiles at 09:26"
+
     summary = circuit_summary(dss)
 
     print("\nDeterministic IEEE European LV feeder check")
     print("-" * 48)
-    print(f"Converged : {summary.converged}")
-    print(f"Buses     : {summary.n_buses}")
-    print(f"Nodes     : {summary.n_nodes}")
-    print(f"Loads     : {summary.n_loads}")
+    print(f"Operating  : {operating_point}")
+    print(f"Converged  : {summary.converged}")
+    print(f"Buses      : {summary.n_buses}")
+    print(f"Nodes      : {summary.n_nodes}")
+    print(f"Loads      : {summary.n_loads}")
 
     try:
         voltage = voltage_at_node(dss, args.node)
     except KeyError as exc:
-        print(f"Target    : {exc}")
+        print(f"Target     : {exc}")
     else:
         print(f"V({args.node}) : {voltage:.6f} pu")
 
