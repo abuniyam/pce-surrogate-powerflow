@@ -62,13 +62,13 @@ The script downloads the benchmark files directly from the public `tshort/OpenDS
 python scripts/run_deterministic.py
 ```
 
-By default, the script reports convergence, circuit size, load count, and the voltage at node `899.2` if that node exists. A different node can be supplied:
+By default, the script reports convergence, circuit size, load count, and the voltage at node `899.1` if that node exists. A different node can be supplied:
 
 ```bash
 python scripts/run_deterministic.py --node 906.1
 ```
 
-## Technology
+## Phase 2: published 09:26 operating point\n\nPrepare the 55 household mean demands used in the published base scenario:\n\n    python scripts/prepare_paper_baseline.py\n\nThen rerun the deterministic check:\n\n    python scripts/run_deterministic.py\n\nWhen the generated baseline CSV is present, the script automatically applies those 55 values and reports phase A at Bus 899 (OpenDSS node 899.1). The base uncertainty model is 55 independent Gaussian active-power demands with standard deviation 0.1 kW and constant power factor 0.95.\n## Technology
 
 - Python
 - OpenDSSDirect.py / DSS-Extensions
@@ -93,7 +93,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 1: deterministic network validation.**
+**In development — Phase 2: reproduce the published 09:26 operating point.**
 
 ## License
 
