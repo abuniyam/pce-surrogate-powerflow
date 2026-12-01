@@ -82,6 +82,19 @@ def main() -> None:
         print(f"V({args.node}) : {voltage_pu:.6f} pu")
         print(f"V({args.node}) : {voltage_v:.4f} V")
 
+    if args.node.split(".")[0] == "899":
+        phase_values = []
+        for phase in ("1", "2", "3"):
+            phase_node = f"899.{phase}"
+            try:
+                phase_values.append((phase_node, voltage_at_node_v(dss, phase_node)))
+            except KeyError:
+                pass
+        if phase_values:
+            print("\nBus 899 phases")
+            for phase_node, value in phase_values:
+                print(f"{phase_node:>7} : {value:.4f} V")
+
     if not summary.converged:
         raise SystemExit("Power flow did not converge.")
 
