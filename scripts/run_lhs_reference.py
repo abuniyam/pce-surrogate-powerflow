@@ -90,6 +90,9 @@ def main() -> None:
         seed=args.seed,
     )
 
+    negative_draws = int(np.sum(samples < 0.0))
+    scenarios_with_negative = int(np.sum(np.any(samples < 0.0, axis=1)))
+
     dss = compile_snapshot(args.master)
     voltages = np.empty(args.samples, dtype=float)
 
@@ -124,6 +127,8 @@ def main() -> None:
     print(f"Samples       : {args.samples}")
     print(f"Inputs        : {len(load_names)} independent Gaussian loads")
     print(f"Std. dev.     : {args.std_kw:.3f} kW")
+    print(f"Negative draws: {negative_draws} of {samples.size}")
+    print(f"Scenarios <0  : {scenarios_with_negative} of {args.samples}")
     print(f"Target        : {args.node}")
     print(f"Mean voltage  : {np.mean(voltages):.4f} V")
     print(f"Std. voltage  : {np.std(voltages, ddof=1):.4f} V")
