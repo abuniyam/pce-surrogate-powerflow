@@ -76,8 +76,19 @@ def voltage_at_node(dss, node: str) -> float:
     return voltages[key]
 
 
-def set_load_kw(dss, load_names: Iterable[str], kw_values: Iterable[float]) -> None:
-    """Set active power for a sequence of OpenDSS loads."""
+def set_load_kw(
+    dss,
+    load_names: Iterable[str],
+    kw_values: Iterable[float],
+    *,
+    allow_negative: bool = True,
+) -> None:
+    """Set active power for a sequence of OpenDSS loads.
+
+    Negative kW values are permitted by default because the published
+    reproduction uses untruncated Gaussian load uncertainties. Set
+    allow_negative=False for physically constrained sensitivity studies.
+    """
     names = list(load_names)
     values = list(kw_values)
     if len(names) != len(values):
@@ -86,7 +97,7 @@ def set_load_kw(dss, load_names: Iterable[str], kw_values: Iterable[float]) -> N
     available = {str(n).lower(): str(n) for n in dss.Loads.AllNames()}
 
     for name, kw in zip(names, values):
-        if kw < 0:
+        if not allow_negative and kw < 0:
             raise ValueError(f"Load {name}: kW must be non-negative, got {kw}")
 
         key = str(name).lower()
