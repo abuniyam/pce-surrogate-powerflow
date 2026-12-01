@@ -105,3 +105,29 @@ def solve_with_loads(dss, kw_values: Iterable[float]) -> bool:
     set_load_kw(dss, load_names, kw_values)
     dss.Solution.Solve()
     return bool(dss.Solution.Converged())
+
+
+def all_node_voltages_v(dss) -> dict[str, float]:
+    """Map OpenDSS node names to voltage magnitudes in volts."""
+    names = list(dss.Circuit.AllNodeNames())
+    raw = list(dss.Circuit.AllBusVolts())
+    if len(raw) != 2 * len(names):
+        raise RuntimeError(
+            f"OpenDSS returned {len(names)} node names but {len(raw)} voltage components."
+        )
+    magnitudes = [
+        (raw[2 * i] ** 2 + raw[2 * i + 1] ** 2) ** 0.5
+        for i in range(len(names))
+    ]
+    return {str(name).lower(): float(value) for name, value in zip(names, magnitudes)}
+
+
+def voltage_at_node_v(dss, node: str) -> float:
+    """Return voltage magnitude in volts at a node such as `899.1`."""
+    key = node.strip().lower()
+    voltages = all_node_voltages_v(dss)
+    if key not in voltages:
+        candidates = [name for name in voltages if name.split(".")[0] == key.split(".")[0]]
+        hint = f" Available nodes at this bus: {candidates}." if candidates else ""
+        raise KeyError(f"Node {node!r} was not found.{hint}")
+    return voltages[key]
