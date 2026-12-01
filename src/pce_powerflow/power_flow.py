@@ -83,11 +83,19 @@ def set_load_kw(dss, load_names: Iterable[str], kw_values: Iterable[float]) -> N
     if len(names) != len(values):
         raise ValueError("load_names and kw_values must have equal length")
 
+    available = {str(n).lower(): str(n) for n in dss.Loads.AllNames()}
+
     for name, kw in zip(names, values):
         if kw < 0:
             raise ValueError(f"Load {name}: kW must be non-negative, got {kw}")
-        if not dss.Loads.Name(name):
+
+        key = str(name).lower()
+        if key not in available:
             raise KeyError(f"OpenDSS load not found: {name}")
+
+        # Name(...) is a setter in OpenDSSDirect and intentionally returns None.
+        # Select the actual OpenDSS name, then assign kW.
+        dss.Loads.Name(available[key])
         dss.Loads.kW(float(kw))
 
 
