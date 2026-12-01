@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pce-surrogate-powerflow"
+version = "0.1.0"
+description = "Sparse Polynomial Chaos surrogate modelling for probabilistic LV power-flow analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "Niyam Haque" }
+]
+dependencies = [
+  "OpenDSSDirect.py>=0.9",
+  "numpy",
+  "pandas",
+  "scipy",
+  "scikit-learn",
+  "chaospy",
+  "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "jupyterlab"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

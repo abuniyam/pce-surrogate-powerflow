@@ -1,0 +1,9 @@
+OpenDSSDirect.py>=0.9
+numpy
+pandas
+scipy
+scikit-learn
+chaospy
+matplotlib
+jupyterlab
+pytest

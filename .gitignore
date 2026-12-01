@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
+
+# Benchmark data downloaded from upstream
+/data/European_LV_Test_Feeder/
+
+# Generated results
+/results/*.csv
+/results/*.parquet
+/results/*.npy
+/results/*.npz
+/results/*.png
+/results/*.pdf
+
+# OpenDSS generated output
+DI_yr_*/
+*.dbl
+*.dsv
