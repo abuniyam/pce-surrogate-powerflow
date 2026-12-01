@@ -18,6 +18,7 @@ from pce_powerflow.power_flow import (
     compile_snapshot,
     set_load_kw,
     voltage_at_node,
+    voltage_at_node_v,
 )
 
 
@@ -73,11 +74,13 @@ def main() -> None:
     print(f"Loads      : {summary.n_loads}")
 
     try:
-        voltage = voltage_at_node(dss, args.node)
+        voltage_pu = voltage_at_node(dss, args.node)
+        voltage_v = voltage_at_node_v(dss, args.node)
     except KeyError as exc:
         print(f"Target     : {exc}")
     else:
-        print(f"V({args.node}) : {voltage:.6f} pu")
+        print(f"V({args.node}) : {voltage_pu:.6f} pu")
+        print(f"V({args.node}) : {voltage_v:.4f} V")
 
     if not summary.converged:
         raise SystemExit("Power flow did not converge.")
