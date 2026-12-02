@@ -23,8 +23,10 @@ from pce_powerflow.power_flow import compile_snapshot, set_load_kw, voltage_at_n
 def load_baseline_csv(path: Path) -> tuple[list[str], np.ndarray]:
     with path.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    if not rows:
-        raise ValueError(f"No baseline rows found in {path}")
+    if len(rows) != 55 or {r["load_name"].lower() for r in rows} != {f"load{i}" for i in range(1, 56)}:
+        raise ValueError(f"Expected exactly 55 distinct feeder loads in {path}")
+    if any(r.get("profile_row") != "566" for r in rows):
+        raise ValueError("Stale baseline. Run python scripts/prepare_paper_baseline.py first.")
     names = [row["load_name"] for row in rows]
     means = np.asarray([float(row["mean_kw"]) for row in rows], dtype=float)
     return names, means
@@ -68,12 +70,12 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        default=ROOT / "results/lhs_reference_2000.csv",
+        default=ROOT / "results/lhs_reference_peak_2000.csv",
     )
     args = parser.parse_args()
 
-    if args.samples <= 0:
-        raise ValueError("--samples must be positive")
+    if args.samples < 2:
+        raise ValueError("--samples must be at least 2")
     if args.std_kw < 0:
         raise ValueError("--std-kw must be non-negative")
     if not args.baseline.exists():
@@ -98,7 +100,7 @@ def main() -> None:
 
     start = time.perf_counter()
     for i, sample in enumerate(samples):
-        set_load_kw(dss, load_names, sample)
+        set_load_kw(dss, load_names, sample, power_factor=0.95)
         dss.Solution.Solve()
         if not dss.Solution.Converged():
             raise RuntimeError(f"Power flow did not converge for sample {i}")
@@ -112,8 +114,8 @@ def main() -> None:
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     output = args.output
-    if args.samples != 2000 and output.name == "lhs_reference_2000.csv":
-        output = output.with_name(f"lhs_reference_{args.samples}.csv")
+    if args.samples != 2000 and output.name == "lhs_reference_peak_2000.csv":
+        output = output.with_name(f"lhs_reference_peak_{args.samples}.csv")
 
     with output.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
@@ -127,6 +129,9 @@ def main() -> None:
     print(f"Samples       : {args.samples}")
     print(f"Inputs        : {len(load_names)} independent Gaussian loads")
     print(f"Std. dev.     : {args.std_kw:.3f} kW")
+    print("Profile row   : 566 (09:26)")
+    print("Power factor  : 0.95 (signed Q/P)")
+    print(f"Seed          : {args.seed}")
     print(f"Negative draws: {negative_draws} of {samples.size}")
     print(f"Scenarios <0  : {scenarios_with_negative} of {args.samples}")
     print(f"Target        : {args.node}")

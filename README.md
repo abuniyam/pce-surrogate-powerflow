@@ -68,7 +68,34 @@ By default, the script reports convergence, circuit size, load count, and the vo
 python scripts/run_deterministic.py --node 906.1
 ```
 
-## Phase 2: published 09:26 operating point\n\nPrepare the 55 household mean demands used in the published base scenario:\n\n    python scripts/prepare_paper_baseline.py\n\nThen rerun the deterministic check:\n\n    python scripts/run_deterministic.py\n\nWhen the generated baseline CSV is present, the script automatically applies those 55 values and reports phase A at Bus 899 (OpenDSS node 899.1). The base uncertainty model is 55 independent Gaussian active-power demands with standard deviation 0.1 kW and constant power factor 0.95.\n## Technology
+## Phase 2: published 09:26 operating point
+
+Prepare the 55 household mean demands used in the published base scenario:
+
+    python scripts/prepare_paper_baseline.py
+
+Then rerun the deterministic check:
+
+    python scripts/run_deterministic.py
+
+When the generated baseline CSV is present, the script automatically applies those 55 values and reports phase A at Bus 899 (OpenDSS node 899.1). The base uncertainty model is 55 independent Gaussian active-power demands with standard deviation 0.1 kW and constant power factor 0.95.
+The profile samples are indexed by their **one-based file row**: row 566 (09:26), total demand 57.358 kW. An initial zero-based extraction accidentally used row 567; the peak-demand diagnostic resolved the discrepancy. The verified deterministic Bus 899 voltages at row 566 are 250.3652, 238.4211 and 253.4136 V on phases A, B and C respectively. The scripts explicitly enforce Q = P tan(arccos(0.95)), including signed Gaussian draws.
+
+Methodological reference: [published PCE study](https://pure.tue.nl/ws/files/61098843/PDF_of_the_entire_manuscript.pdf).
+
+## Phase 3: probabilistic reference
+
+Run the 2,000-sample smoke test after preparing the corrected baseline:
+
+    python scripts/run_lhs_reference.py
+
+Generate the 100,000-sample LHS reference:
+
+    python scripts/run_lhs_reference.py --samples 100000
+
+Corrected results are saved to results/lhs_reference_peak_2000.csv and results/lhs_reference_peak_100000.csv, separately from the earlier exploratory results. Untruncated Gaussian samples may be negative; they represent signed injections and are counted explicitly. This is a reproduction assumption, not a claim that household consumption is normally distributed in reality.
+
+## Technology
 
 - Python
 - OpenDSSDirect.py / DSS-Extensions
@@ -93,7 +120,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 2: reproduce the published 09:26 operating point.**
+**In development — Phase 3: corrected operating point verified; probabilistic reference in progress.**
 
 ## License
 

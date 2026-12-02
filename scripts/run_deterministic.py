@@ -25,8 +25,10 @@ from pce_powerflow.power_flow import (
 def load_baseline_csv(path: Path) -> tuple[list[str], list[float]]:
     with path.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    if not rows:
-        raise ValueError(f"No baseline rows found in {path}")
+    if len(rows) != 55 or {r["load_name"].lower() for r in rows} != {f"load{i}" for i in range(1, 56)}:
+        raise ValueError(f"Expected exactly 55 distinct feeder loads in {path}")
+    if any(r.get("profile_row") != "566" for r in rows):
+        raise ValueError("Stale baseline. Run python scripts/prepare_paper_baseline.py first.")
     return (
         [row["load_name"] for row in rows],
         [float(row["mean_kw"]) for row in rows],
@@ -59,7 +61,7 @@ def main() -> None:
 
     if args.baseline.exists():
         names, values = load_baseline_csv(args.baseline)
-        set_load_kw(dss, names, values)
+        set_load_kw(dss, names, values, power_factor=0.95)
         dss.Solution.Solve()
         operating_point = "IEEE residential profiles at 09:26"
 

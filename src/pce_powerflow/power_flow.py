@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import acos, isfinite, tan
 from pathlib import Path
 from typing import Iterable
 
@@ -82,6 +83,7 @@ def set_load_kw(
     kw_values: Iterable[float],
     *,
     allow_negative: bool = True,
+    power_factor: float | None = None,
 ) -> None:
     """Set active power for a sequence of OpenDSS loads.
 
@@ -94,9 +96,14 @@ def set_load_kw(
     if len(names) != len(values):
         raise ValueError("load_names and kw_values must have equal length")
 
+    if power_factor is not None and not 0 < power_factor <= 1:
+        raise ValueError("power_factor must be in (0, 1]")
+    q_over_p = tan(acos(power_factor)) if power_factor is not None else None
     available = {str(n).lower(): str(n) for n in dss.Loads.AllNames()}
 
     for name, kw in zip(names, values):
+        if not isfinite(kw):
+            raise ValueError(f"Load {name}: kW must be finite")
         if not allow_negative and kw < 0:
             raise ValueError(f"Load {name}: kW must be non-negative, got {kw}")
 
@@ -108,6 +115,9 @@ def set_load_kw(
         # Select the actual OpenDSS name, then assign kW.
         dss.Loads.Name(available[key])
         dss.Loads.kW(float(kw))
+        if q_over_p is not None:
+            # Explicit signed P/Q relation, including net-injection draws.
+            dss.Loads.kvar(float(kw * q_over_p))
 
 
 def solve_with_loads(dss, kw_values: Iterable[float]) -> bool:

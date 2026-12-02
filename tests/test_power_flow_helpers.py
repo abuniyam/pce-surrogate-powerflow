@@ -8,6 +8,7 @@ class FakeLoads:
         self.names = {"LOAD1", "LOAD2"}
         self.current = None
         self.values = {}
+        self.reactive = {}
 
     def AllNames(self):
         return sorted(self.names)
@@ -19,6 +20,9 @@ class FakeLoads:
 
     def kW(self, value):
         self.values[self.current] = value
+
+    def kvar(self, value):
+        self.reactive[self.current] = value
 
 
 class FakeDSS:
@@ -48,3 +52,12 @@ def test_set_load_kw_rejects_mismatched_lengths():
     dss = FakeDSS()
     with pytest.raises(ValueError):
         set_load_kw(dss, ["LOAD1"], [1.0, 2.0])
+
+
+def test_fixed_power_factor_preserves_signed_q():
+    import math
+    dss = FakeDSS()
+    set_load_kw(dss, ["load1", "load2"], [1.0, -0.2], power_factor=0.95)
+    ratio = math.tan(math.acos(0.95))
+    assert dss.Loads.reactive["LOAD1"] == pytest.approx(ratio)
+    assert dss.Loads.reactive["LOAD2"] == pytest.approx(-0.2 * ratio)
