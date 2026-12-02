@@ -176,7 +176,27 @@ A power balance check remains necessary: scheduled net demand plus mean circuit 
 
     python scripts/audit_der_power_balance.py
 
-This diagnostic does not overwrite existing reference files. A probabilistic hosting-capacity assessment will require sampling near the voltage threshold and considering other operating points.
+This diagnostic does not overwrite existing reference files.
+
+### Verified central power balance and voltage-risk extension
+
+The local terminal-power audit closed the power balance to the displayed precision at all five tested PV outputs. Realized PV matched its scheduled output; realized loads differed from the nominal load setpoints, consistent with the inherited voltage-dependent OpenDSS load behavior. The exact load-model transition mechanism has not been separately audited.
+
+| PV output scale | Actual load (kW) | Actual PV (kW) | Circuit loss (kW) | Transformer import (kW) | Max LV voltage (V) |
+|---:|---:|---:|---:|---:|---:|
+| 0.00 | 58.823 | 0.000 | 2.337 | 61.160 | 254.433 |
+| 0.25 | 59.192 | 23.081 | 1.681 | 37.792 | 255.158 |
+| 0.50 | 59.735 | 46.163 | 1.317 | 14.889 | 255.925 |
+| 0.75 | 60.468 | 69.244 | 1.227 | -7.549 | 256.693 |
+| 1.00 | 61.204 | 92.326 | 1.382 | -29.741 | 258.088 |
+
+Even the central zero-PV case exceeds the illustrative 253 V threshold. The inherited source setpoint is 1.05 pu. We therefore retain the original experiment and introduce a separate sensitivity study of hypothetical upstream source setpoints (1.05, 1.025, 1.00 pu) and PV output scales from 0 to 1 in steps of 0.1, with additional hypothetical stress points 1.25 and 1.5. Scaling beyond unity is an output/capacity scenario, not an assertion that existing inverters can exceed their ratings. Source setpoint changes are not assumed to be available physical transformer tap positions.
+
+    python scripts/run_der_voltage_risk.py
+
+The same 1,000 independent-input LHS draws (seed 4201) are reused across all settings to reduce sampling variation between comparisons. The joint empirical voltage violation probability is screened against a hypothetical 5% risk criterion. Highest tested feasible output, if any, is a discrete screening result, not a continuous optimum or statistically certified hosting capacity. No thermal constraints, annual operating scenarios, grid-code compliance or upstream voltage-control feasibility are implied. The original source/master and existing benchmark files are not changed.
+
+The separate 10,000-sample full-PV reference and mixed-PCE benchmark remain available with the commands above.
 
 ## Technology
 
@@ -203,7 +223,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 5: base case completed; mixed-input DER smoke test completed; power-balance verification pending.**
+**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening and mixed-PCE validation pending.**
 
 ## License
 
