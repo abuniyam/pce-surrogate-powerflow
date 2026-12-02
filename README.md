@@ -107,6 +107,35 @@ The initial implementation uses orthonormal Hermite products, hyperbolic truncat
 
     python scripts/plot_surrogate_results.py
 
+### Measured surrogate results
+
+All six models were evaluated on the same independent 1,000-sample validation design. The 100,000-point distribution comparison uses the reference sampling design (seed 42). The following results were reported by a completed local Mac run and recovered from the saved numerical benchmark.
+
+| Model | Training solves | Degree | Active nonconstant terms | Validation RMSE (mV) | NRMSE (%) | KS distance | Construction (s) | 100k prediction (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Linear ridge | 50 | 1 | 55 | 77.0491 | 37.1210 | 0.02011 | 0.168 | 0.007 |
+| Sparse PCE | 50 | 1 | 44 | 73.8124 | 35.5616 | 0.02459 | 0.244 | 0.033 |
+| Linear ridge | 250 | 1 | 55 | 0.418971 | 0.2019 | 0.00064 | 0.788 | 0.007 |
+| Sparse PCE | 250 | 1 | 55 | 0.419544 | 0.2021 | 0.00063 | 1.047 | 0.038 |
+| Linear ridge | 800 | 1 | 55 | 0.387964 | 0.1869 | 0.00057 | 2.510 | 0.006 |
+| Sparse PCE | 800 | 2 | 99 | 0.386583 | 0.1862 | 0.00057 | 3.099 | 0.052 |
+
+NRMSE is normalized by the standard deviation of the held-out voltage response. Construction includes training power flows and regression fitting, but not the shared independent validation runs. Timings are rounded, specific to this machine and experiment, and exclude data preparation.
+
+**Key finding:** At this operating point and uncertainty level, first-order models already capture the voltage response with high accuracy. The 250-sample ridge model is marginally more accurate than the corresponding sparse PCE and faster to evaluate. The 800-sample PCE improves RMSE by only 0.36% over ridge, despite retaining more terms. At 50 training solves, good marginal distribution agreement does not imply good pointwise prediction: NRMSE remains above 35%.
+
+At N=250 the PCE uses 400 times fewer training power-flow calls than the 100,000-sample reference; its construction plus propagation takes approximately 1.085 s versus 310.32 s for the reference (about 286x, excluding shared validation). These are different computational workflows, not an assertion of equivalent accuracy for every possible output or operating condition.
+
+### Limitations and precision audit
+
+The untruncated Gaussian model generates negative individual demands in almost every scenario. The reported accuracy concerns one voltage output at one operating point, one training design per budget, and a narrow uncertainty range. Hyperbolic truncation with q=0.8 excludes pairwise interactions at degree 2; higher-order interactions have not been comprehensively tested. Sub-millivolt differences may also depend on power-flow solver convergence tolerance and warm-start history.
+
+To check the last issue independently, without changing the saved benchmark or rerunning the 100,000-sample reference:
+
+    python scripts/audit_solver_precision.py
+
+This compares default and tighter solver tolerances on 1,000 identical held-out scenarios, and checks whether reversing the scenario order changes the tight-tolerance solutions.
+
 ## Technology
 
 - Python
@@ -120,7 +149,7 @@ The initial implementation uses orthonormal Hermite products, hyperbolic truncat
 
 The surrogate stage will focus on a **high-dimensional sparse PCE** rather than a toy low-dimensional example. With 55 uncertain loads, the number of candidate polynomial terms grows rapidly with order, making basis truncation and sparse regression central to the exercise.
 
-The final README will include the main quantitative results once the benchmark has been run and validated.
+Further experiments can test sensitivity to training seeds, solver tolerance, and physically realistic higher-uncertainty operating points.
 
 ## Data provenance
 
@@ -132,7 +161,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 4: full-model reference completed; surrogate validation in progress.**
+**In development — Phase 4: base-case surrogate benchmark completed; robustness checks pending.**
 
 ## License
 
