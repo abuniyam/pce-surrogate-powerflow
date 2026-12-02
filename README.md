@@ -219,6 +219,18 @@ One hypothesis is that direct regression on the maximum of many node voltages sm
 
 This is exploratory, not proof of the cause or a new independent validation. A revised model must choose critical nodes using training/development data and be evaluated on fresh holdout scenarios, with missed violations and risk estimation error reported. No existing results are overwritten.
 
+### Critical-node diagnostic results and structured-surrogate experiment
+
+The replay of the 10,000-scenario diagnostic design reproduced Vmax to within 3.24e-9 V. Only four of 2,718 LV phase nodes attained the maximum (906.1: 7,171; 835.3: 2,426; 780.3: 388; 619.3: 15). Three of these were the maximizing nodes for all 526 overvoltage scenarios, although 97 nodes individually exceeded 253 V at least once. This supports, but does not establish by itself, the critical-node switching explanation for direct maximum-voltage regression errors.
+
+At 800 training samples, mixed PCE reduced fixed-node voltage RMSE from 12.136 to 2.884 mV and minimum-voltage RMSE from 12.060 to 4.030 mV. Direct maximum-voltage RMSE remained approximately 0.19 V for both methods. Loss and transformer power errors were nearly equal.
+
+The next experiment fits separate models to individual critical-node voltages and takes their maximum after prediction. Candidate nodes are selected independently for each training budget solely from the training voltage matrix (union of all exact row maxima, including ties); no node names from the earlier diagnostic are hard-coded. Direct ridge and mixed PCE are refitted on identical training samples for fair comparison. The four methods share a fresh 10,000-scenario LHS holdout (seed 73021, not the earlier seed 42). The experiment measures overvoltage only; undervoltage occurrence is reported separately. An oracle screening check compares the exact selected-node maximum against the network-wide maximum on the fresh holdout to distinguish omitted-node risk from regression error. This check is diagnostic, not used to select nodes.
+
+    python scripts/run_der_structured_voltage.py
+
+The run saves paired predictions, selected node names, per-node model degree/terms and timings, risk and error metrics in new structured-result files. Training solve time is shared across methods; model fit and prediction time are separate. Candidate coverage and risk estimates are specific to this scenario, not guaranteed across other source voltages, PV layouts or operating points. Original reference and benchmark files are preserved.
+
 ## Technology
 
 - Python
@@ -244,7 +256,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary benchmark completed; risk underestimation under investigation.**
+**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary benchmark completed; critical-node switching diagnosed; structured-surrogate validation pending.**
 
 ## License
 
