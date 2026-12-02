@@ -158,6 +158,26 @@ The mixed PCE uses normalized probabilists' Hermite polynomials for normal coord
 
 The CLI supports other PV counts (1–55); use matching --pv-count and --reference-samples for the surrogate script. Correlated PV, EVs, heat pumps, thermal limits and hosting-capacity optimization are future work. The original 55-dimensional results and scripts are unchanged.
 
+### Initial DER results (1,000 scenarios)
+
+The local 30-PV experiment completed 1,000 converged solves in 1.430 s. Scheduled central load and PV output were 57.358 and 92.326 kW, respectively.
+
+| Output | Mean | Std. dev. | P05 | P95 |
+|---|---:|---:|---:|---:|
+| Bus 899 A voltage (V) | 257.8033 | 0.3767 | 257.1754 | 258.4417 |
+| Minimum LV voltage (V) | 244.2595 | 0.3258 | 243.7351 | 244.8231 |
+| Maximum LV voltage (V) | 258.2551 | 0.2852 | 257.8221 | 258.7662 |
+| Circuit active loss (kW) | 1.3850 | 0.0775 | 1.2569 | 1.5124 |
+| Transformer primary import (kW) | -29.7367 | 1.2580 | -31.7772 | -27.6752 |
+
+All sampled scenarios exceeded the 253 V snapshot screen and exported through the transformer; none fell below 207 V. These observations refer only to this layout and operating point. Negative load draws: 6,583/55,000.
+
+A power balance check remains necessary: scheduled net demand plus mean circuit losses is approximately -33.583 kW, whereas measured mean transformer import is -29.737 kW. Before interpreting the difference, inspect realized load/generator terminal powers (which may differ from setpoints) and the circuit loss scope. The following diagnostic also sweeps the PV output multiplier at the central operating point, keeping the installation layout fixed:
+
+    python scripts/audit_der_power_balance.py
+
+This diagnostic does not overwrite existing reference files. A probabilistic hosting-capacity assessment will require sampling near the voltage threshold and considering other operating points.
+
 ## Technology
 
 - Python
@@ -183,7 +203,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 5: base case completed; mixed-input DER extension ready for local validation.**
+**In development — Phase 5: base case completed; mixed-input DER smoke test completed; power-balance verification pending.**
 
 ## License
 
