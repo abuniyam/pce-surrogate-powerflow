@@ -103,7 +103,9 @@ The corrected 100,000-sample run on a Mac (single process, seed 42) completed al
 
     python scripts/run_surrogate_benchmark.py
 
-The initial implementation uses orthonormal Hermite products, hyperbolic truncation q=0.8, degree search 1–3 and training-only five-fold Lasso-LARS cross-validation. This is a practical variant rather than an exact implementation of the cited paper's degree 1–6 BASPC algorithm. The training budgets are 50, 250 and 800 evaluations, each compared with a regularized linear model on the identical design. A separate 1,000-sample validation design assesses pointwise accuracy; the existing 100,000-sample reference is reused for distribution comparisons. Timing separates training solves, fitting and surrogate propagation; independent validation is an additional shared cost. Generated metrics and figures are kept locally.
+The initial implementation uses orthonormal Hermite products, hyperbolic truncation q=0.8, degree search 1–3 and training-only five-fold Lasso-LARS cross-validation. This is a practical variant rather than an exact implementation of the cited paper's degree 1–6 BASPC algorithm. The training budgets are 50, 250 and 800 evaluations, each compared with a regularized linear model on the identical design. A separate 1,000-sample validation design assesses pointwise accuracy; the existing 100,000-sample reference is reused for distribution comparisons. Timing separates training solves, fitting and surrogate propagation; independent validation is an additional shared cost. Generated metrics and figures are kept locally. The numerical benchmark saves CSV and NPZ outputs without loading plotting libraries. To recover the metrics and create standalone SVG figures without Matplotlib or rerunning the solver, run:
+
+    python scripts/plot_surrogate_results.py
 
 ## Technology
 

@@ -51,36 +51,6 @@ def metrics(y, pred, reference, simulated):
                 p_gt_2508_pct=probabilities(simulated)[2])
 
 
-def make_figures(reference, predictions, rows, out):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    bins = np.linspace(min(reference.min(), *(p.min() for p in predictions.values())),
-                       max(reference.max(), *(p.max() for p in predictions.values())), 80)
-    ax.hist(reference, bins=bins, density=True, histtype="stepfilled",
-            alpha=.18, color="gray", label="100k LHS / OpenDSS")
-    for n in (50,250,800):
-        ax.hist(predictions[f"PCE_{n}"], bins=bins, density=True,
-                histtype="step", linewidth=1.5, label=f"PCE / {n}")
-    ax.set(xlabel="Bus 899 phase-A voltage (V)", ylabel="Probability density (1/V)")
-    ax.legend()
-    fig.tight_layout()
-    fig.savefig(out/"pce_density.png", dpi=180)
-    plt.close(fig)
-    fig, ax = plt.subplots(figsize=(7,4.5))
-    for model in ("Linear ridge", "Sparse PCE"):
-        subset = [r for r in rows if r["model"] == model]
-        ax.loglog([r["n_train"] for r in subset], [max(r["rmse_v"],1e-15) for r in subset],
-                  marker="o", label=model)
-    ax.set(xlabel="Training power-flow evaluations", ylabel="Independent validation RMSE (V)")
-    ax.grid(True, which="both", alpha=.2)
-    ax.legend()
-    fig.tight_layout()
-    fig.savefig(out/"pce_validation.png", dpi=180)
-    plt.close(fig)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", type=int, default=1000)
@@ -141,8 +111,8 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
     np.savez_compressed(out/"surrogate_predictions.npz",reference=reference,**predictions)
-    make_figures(reference,predictions,rows,out)
-    print("Saved surrogate_metrics.csv, surrogate_predictions.npz, pce_density.png, pce_validation.png")
+    print("Saved surrogate_metrics.csv and surrogate_predictions.npz", flush=True)
+    print("Generate figures separately: python scripts/plot_surrogate_results.py", flush=True)
 
 
 if __name__ == "__main__":

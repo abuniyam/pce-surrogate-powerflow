@@ -23,6 +23,7 @@ venv/
 /results/*.npy
 /results/*.npz
 /results/*.png
+/results/*.svg
 /results/*.pdf
 
 # OpenDSS generated output
