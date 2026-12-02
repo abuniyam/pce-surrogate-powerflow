@@ -266,6 +266,30 @@ One training design of 1,600 simulations selects the union of maximum-voltage no
 
 Validation uses 14 prespecified fixed decisions and 2,000 fresh common stochastic LHS draws per setting (28,000 solves), including decision-domain edges and the previously identified near-boundary case. Report paired RMSE, estimated overvoltage risk, missed violations and false alarms; exact selected-node maximum versus true maximum diagnoses omitted-node error. Undervoltage is checked with the full model but not predicted by these surrogates. Saved coefficient arrays, basis terms, decision ranges and paired outputs support later reuse. This is a validation step, not an optimization result; do not infer capacity or risk certification from it. Existing benchmark results are unchanged. The inherited signed Gaussian demands, independent PV outputs and snapshot assumptions remain limitations.
 
+### Decision-augmented validation results
+
+The saved model archive and CSV were independently inspected. Reconstructing both sets of polynomial predictions reproduced the saved maxima to within 1.14e-13 V. Recomputed RMSE, KS and risk estimates agree with the CSV. Twelve training-selected nodes (562.3, 604.3, 616.3, 617.3, 618.3, 619.3, 626.3, 633.3, 639.3, 780.3, 835.3, 906.1) reproduce the exact full-network maximum in every one of the 28,000 held-out power flows. No observed undervoltage (minimum 233.346 V). This is empirical coverage of the tested settings, not a proof across the domain.
+
+| Metric across 14 settings | Node-wise ridge | Node-wise PCE |
+|---|---:|---:|
+| Pooled RMSE (mV) | 132.668 | 24.746 |
+| Mean absolute risk error (percentage points) | 1.882 | 0.582 |
+| Maximum absolute risk error (percentage points) | 8.10 | 3.10 |
+| Correct empirical 5% feasibility decisions | 13/14 | 14/14 |
+| Missed violating cases (of 28,000 paired cases) | 525 | 58 |
+| False alarms | 364 | 149 |
+| Shared training solves (s) | 2.573 | 2.573 |
+| Model fitting (s) | 0.294 | 16.541 |
+| Prediction at 14 settings (s) | 0.084 | 0.152 |
+
+The 28,000 reference solves took 42.968 s. At 1.00 pu and 161.570 kW, the reference risk was 6.95%, ridge predicted 1.60% (incorrect feasible), PCE 6.10% (correct infeasible). PCE reduced RMSE at all settings, but still has nonzero risk-estimation error. At 1.025 pu and 92.326 kW the new 2,000-sample reference gives 4.35%, versus 5.26% and 5.21% in the earlier two 10,000-sample references, emphasizing finite-sample sensitivity.
+
+### Phase 7: surrogate-assisted conditional hosting frontier
+
+    python scripts/run_der_planning_frontier.py
+
+The script reuses the saved 1,600-solve planning surrogate archive without fitting. It checks all archived predictions, factors the polynomial into stochastic and decision-dependent blocks, and searches 181 PV scales (0–1.8, step 0.01) at ten fixed upstream source-voltage setpoints. It uses a fresh 10,000-point common LHS design (seed 85123) for screening. Each model is screened with the 5% overvoltage threshold and a heuristic 4% target for a margin. The highest feasible tested scale is a discrete result, not a guaranteed global optimum. Selected ridge/PCE candidates at 1.00, 1.025 and 1.0375 pu are deduplicated and then tested with OpenDSS on a separate 10,000-point common LHS design (seed 85124). All choices are frozen before verification. Both voltage limits are checked in OpenDSS; the surrogate models only maximum voltage. No thermal, annual or regulatory feasibility or statistical risk certificate is implied. The 4% margin is not a guarantee. Existing model archives are not changed.
+
 ## Technology
 
 - Python
@@ -291,7 +315,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary benchmark completed; critical-node switching diagnosed; structured-surrogate validation completed; reported ridge audit numerically consistent; decision-augmented surrogate validation pending.**
+**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary benchmark completed; critical-node switching diagnosed; structured-surrogate validation completed; reported ridge audit numerically consistent; decision-augmented surrogate validated; conditional frontier verification pending.**
 
 ## License
 
