@@ -95,6 +95,16 @@ Generate the 100,000-sample LHS reference:
 
 Corrected results are saved to results/lhs_reference_peak_2000.csv and results/lhs_reference_peak_100000.csv, separately from the earlier exploratory results. Untruncated Gaussian samples may be negative; they represent signed injections and are counted explicitly. This is a reproduction assumption, not a claim that household consumption is normally distributed in reality.
 
+### Measured full-model reference
+
+The corrected 100,000-sample run on a Mac (single process, seed 42) completed all solves in 310.32 s (3.103 ms/evaluation). Bus 899 phase A: mean 250.3657 V, standard deviation 0.2095 V, 5th/95th percentiles 250.0215/250.7097 V. Negative Gaussian draws: 658,188/5,500,000, affecting 99,960/100,000 scenarios. These statistics were reported by the local run; raw samples remain local.
+
+## Phase 4: sparse surrogate comparison
+
+    python scripts/run_surrogate_benchmark.py
+
+The initial implementation uses orthonormal Hermite products, hyperbolic truncation q=0.8, degree search 1–3 and training-only five-fold Lasso-LARS cross-validation. This is a practical variant rather than an exact implementation of the cited paper's degree 1–6 BASPC algorithm. The training budgets are 50, 250 and 800 evaluations, each compared with a regularized linear model on the identical design. A separate 1,000-sample validation design assesses pointwise accuracy; the existing 100,000-sample reference is reused for distribution comparisons. Timing separates training solves, fitting and surrogate propagation; independent validation is an additional shared cost. Generated metrics and figures are kept locally.
+
 ## Technology
 
 - Python
@@ -120,7 +130,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 3: corrected operating point verified; probabilistic reference in progress.**
+**In development — Phase 4: full-model reference completed; surrogate validation in progress.**
 
 ## License
 
