@@ -34,7 +34,7 @@ def main():
         writer.writerows((names[i],bus,p) for i,bus,p in zip(scenario.pv_indices,feeder.pv_buses,scenario.pv_reference_kw))
     print(f"DER experiment: {scenario.dimension} independent inputs; {args.pv_count} PV installations",flush=True)
     print(f"Reference load: {means.sum():.3f} kW | reference PV: {scenario.pv_reference_kw.sum():.3f} kW")
-    print(f"LV phase nodes: {int(feeder.lv.sum())} | solver tolerance: {feeder.dss.Solution.Tolerance():.3g}")
+    print(f"LV phase nodes: {int(feeder.lv.sum())} | solver tolerance: {feeder.dss.Solution.Convergence():.3g}")
     p,q,pv=scenario.physical(np.zeros(scenario.dimension))
     no_pv=feeder.solve(p,q,np.zeros_like(pv))
     with_pv=feeder.solve(p,q,pv)

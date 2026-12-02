@@ -20,7 +20,7 @@ def evaluate(master, names, samples, tight=False):
     if tight:
         dss.Command("set tolerance=1e-9")
         dss.Command("set maxiterations=100")
-    print(f"Solver tolerance: {dss.Solution.Tolerance():.3g}", flush=True)
+    print(f"Solver tolerance: {dss.Solution.Convergence():.3g}", flush=True)
     y = np.empty(len(samples))
     for i, sample in enumerate(samples):
         set_load_kw(dss, names, sample, power_factor=0.95)
