@@ -231,6 +231,31 @@ The next experiment fits separate models to individual critical-node voltages an
 
 The run saves paired predictions, selected node names, per-node model degree/terms and timings, risk and error metrics in new structured-result files. Training solve time is shared across methods; model fit and prediction time are separate. Candidate coverage and risk estimates are specific to this scenario, not guaranteed across other source voltages, PV layouts or operating points. Original reference and benchmark files are preserved.
 
+### Structured surrogate results (fresh independent validation)
+
+The uploaded local metrics and all saved prediction arrays were independently checked: RMSE, KS, and paired event classification agree with the reported CSV; all numerical arrays are finite. The new reference (seed 73021) contains 521 overvoltage scenarios in 10,000, with no undervoltage (minimum observed LV voltage 237.076 V). Reference P95 is 253.007649 V; reference runtime 15.038 s.
+
+| Training solves | Structure | Regression | RMSE (mV) | NRMSE (%) | Predicted risk (%) | Missed (%) | False alarms (%) |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 250 | Direct | Ridge | 247.734 | 82.093 | 3.37 | 3.66 | 1.82 |
+| 250 | Direct | PCE | 212.516 | 70.423 | 0.77 | 4.61 | 0.17 |
+| 250 | Node-wise | Ridge | 16.277 | 5.394 | 5.26 | 0.13 | 0.18 |
+| 250 | Node-wise | PCE | 16.053 | 5.320 | 5.23 | 0.15 | 0.17 |
+| 800 | Direct | Ridge | 193.890 | 64.251 | 1.57 | 3.93 | 0.29 |
+| 800 | Direct | PCE | 192.346 | 63.739 | 0.57 | 4.65 | 0.01 |
+| 800 | Node-wise | Ridge | 12.242 | 4.057 | 5.24 | 0.09 | 0.12 |
+| 800 | Node-wise | PCE | 2.968 | 0.984 | 5.21 | 0.05 | 0.05 |
+
+At N=800, the four training-selected nodes reproduce the exact reference maximum in all 10,000 cases. At N=250, three selected nodes omit the actual maximum in 16 cases (maximum gap 0.1623 V), but miss no exact-voltage exceedance events. Node-wise quadratic PCE improves RMSE 64.8x over direct PCE, and 4.1x over node-wise ridge. Its error P95 is 5.806 mV, maximum absolute error 11.099 mV, and its 5 missed and 5 false-positive classifications all lie within 7.618 mV of the threshold. Matching the aggregate 5.21% risk does not mean every scenario is classified correctly.
+
+Timing is machine-specific. For N=800 node-wise PCE, training, fitting, and prediction take 1.204, 6.922, and 0.096 s, respectively: about 1.83x faster including construction than the 15.038 s reference, or 156x for inference alone. The 250-sample node-wise ridge takes 0.408 s including construction and prediction (36.9x), with predicted risk 5.26%. Both identify the reference case as empirically infeasible; the cheaper model is competitive for screening.
+
+All captured fitting warnings occurred in ridge fits (three per individual model; none in PCE). The exact warning text and numerical-library versions were not retained in the uploaded results. The following diagnostic recreates the 1,050 training solves, records complete warnings and compares RidgeCV against an independent centered SVD leave-one-out implementation on the existing reference inputs:
+
+    python scripts/audit_structured_ridge.py
+
+The diagnostic does not change benchmark results. Until it is run, the cause of the warnings is unresolved. The observed performance is limited to this snapshot and layout, and should not be generalized to other planning settings without fresh training and validation. No formal certification of the 5% risk boundary is claimed.
+
 ## Technology
 
 - Python
@@ -256,7 +281,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary benchmark completed; critical-node switching diagnosed; structured-surrogate validation pending.**
+**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary benchmark completed; critical-node switching diagnosed; structured-surrogate validation completed; ridge warning audit pending.**
 
 ## License
 
