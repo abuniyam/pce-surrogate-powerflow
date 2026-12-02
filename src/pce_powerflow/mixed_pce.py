@@ -65,18 +65,19 @@ class MixedPCE:
         return float(np.linalg.norm(self.coefficients))
 
 
-def fit_mixed_pce(z,y,scenario):
+def fit_mixed_pce(z,y,scenario,*,basis_builder=terms_for,families=None):
+    families = scenario.families if families is None else tuple(families)
     best, best_score = None, float("inf")
     cv=KFold(n_splits=5,shuffle=True,random_state=17)
     with threadpool_limits(limits=1):
         for degree in (1,2):
-            terms=terms_for(scenario,degree)
-            phi=mixed_matrix(z,terms,scenario.families)
+            terms=basis_builder(scenario,degree)
+            phi=mixed_matrix(z,terms,families)
             reg=LassoLarsCV(cv=cv,max_iter=min(500,len(y)-2),n_jobs=1).fit(phi,y)
             score=float(np.min(np.mean(reg.mse_path_,axis=1)))
             keep=np.flatnonzero(reg.coef_ != 0)
             if score < best_score:
                 best_score=score
                 best=MixedPCE([terms[i] for i in keep],reg.coef_[keep].copy(),
-                              float(reg.intercept_),scenario.families,degree)
+                              float(reg.intercept_),families,degree)
     return best

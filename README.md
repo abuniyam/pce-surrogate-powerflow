@@ -254,7 +254,17 @@ All captured fitting warnings occurred in ridge fits (three per individual model
 
     python scripts/audit_structured_ridge.py
 
-The diagnostic does not change benchmark results. Until it is run, the cause of the warnings is unresolved. The observed performance is limited to this snapshot and layout, and should not be generalized to other planning settings without fresh training and validation. No formal certification of the 5% risk boundary is claimed.
+The diagnostic does not change benchmark results. The reported final audit block (N=800, node 906.1 and node-wise maximum) selected alpha=0.1 in both implementations; the recreated RidgeCV maximum exactly matched saved predictions and the independent SVD maximum differed by only 3.05e-11 V (risk 5.240%, RMSE 12.242 mV). This establishes numerical agreement for the reported result, not the root cause of the warnings or the unreported audit blocks. The observed performance is limited to this snapshot and layout, and should not be generalized to other planning settings without fresh training and validation. No formal certification of the 5% risk boundary is claimed.
+
+## Phase 6: decision-augmented structured voltage surrogate
+
+The preceding models were trained at a fixed PV output and source voltage. This experiment extends the input space to 142 coordinates: 140 independent random variables and two deterministic decision variables (hypothetical source voltage 1.00–1.05 pu and scheduled PV output multiplier 0–1.8 for the fixed 30-host layout). Legendre coordinates on the two decision ranges describe a training measure, not a probability distribution over actual planning choices. The stochastic distribution is conditional on each fixed decision. Multipliers above one represent hypothetical scaled output, not exceeding actual inverter ratings.
+
+One training design of 1,600 simulations selects the union of maximum-voltage nodes from training data and trains node-wise ridge (independent SVD LOOCV) and adaptive sparse mixed PCE. The quadratic dictionary extends the previous 830 terms by the two decisions' first and second powers, their mutual interaction and all 280 decision–uncertainty interactions (1,115 nonconstant terms). No held-out node names are used. Fitting is at one training budget for this initial experiment.
+
+    python scripts/run_der_planning_surrogate.py
+
+Validation uses 14 prespecified fixed decisions and 2,000 fresh common stochastic LHS draws per setting (28,000 solves), including decision-domain edges and the previously identified near-boundary case. Report paired RMSE, estimated overvoltage risk, missed violations and false alarms; exact selected-node maximum versus true maximum diagnoses omitted-node error. Undervoltage is checked with the full model but not predicted by these surrogates. Saved coefficient arrays, basis terms, decision ranges and paired outputs support later reuse. This is a validation step, not an optimization result; do not infer capacity or risk certification from it. Existing benchmark results are unchanged. The inherited signed Gaussian demands, independent PV outputs and snapshot assumptions remain limitations.
 
 ## Technology
 
@@ -281,7 +291,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary benchmark completed; critical-node switching diagnosed; structured-surrogate validation completed; ridge warning audit pending.**
+**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary benchmark completed; critical-node switching diagnosed; structured-surrogate validation completed; reported ridge audit numerically consistent; decision-augmented surrogate validation pending.**
 
 ## License
 
