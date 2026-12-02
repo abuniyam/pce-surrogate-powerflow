@@ -136,6 +136,28 @@ To check the last issue independently, without changing the saved benchmark or r
 
 This compares default and tighter solver tolerances on 1,000 identical held-out scenarios, and checks whether reversing the scenario order changes the tight-tolerance solutions.
 
+## Phase 5: energy-transition extension (140 independent inputs)
+
+The independent-PV scenario in Ni et al. (2017), Section IV, motivates this extension: 55 Gaussian load demands (0.1 kW standard deviation), 55 uniform lagging power factors (0.85–0.95), and 30 uniform PV outputs (±10% of reference output). Each PV is a separate single-phase unity-PF generator at its host load's bus/phase. Exact published PV placement and output are not provided; this experiment uses a reproducible synthetic layout and reference powers drawn uniformly from 1–5 kW (layout seed 2026). The 09:26 snapshot, Gaussian signed-demand convention and inherited OpenDSS load model are retained; solver tolerance is tightened to 1e-9 for this extension only. There is no inverter control or weather correlation yet.
+
+First verify the physics and 1,000-sample smoke test:
+
+    python scripts/run_der_reference.py
+
+Then, if the diagnostic checks pass, generate the larger independent reference:
+
+    python scripts/run_der_reference.py --samples 10000
+
+Compare the multi-output ridge and mixed PCE surrogates:
+
+    python scripts/run_der_surrogate.py
+
+The new outputs are Bus 899 phase-A voltage, minimum and maximum LV phase-node voltage, total circuit real-power loss (kW), and transformer primary import (kW; negative is export). The voltage event screens use 207 and 253 V (illustrative 230 V ±10% snapshot thresholds), not a statutory compliance assessment; the test feeder's transformer nominal voltage is 416 V line-to-line. Results are saved under distinct der_* CSV/NPZ filenames, with the layout and paired reference samples retained.
+
+The mixed PCE uses normalized probabilists' Hermite polynomials for normal coordinates and sqrt(2n+1) times Legendre polynomials for uniform coordinates on [-1,1]. It compares first order with a targeted quadratic dictionary: all univariate terms, each load/PF interaction, co-located load/PV and PF/PV interactions, and all PV/PV pairs. The 30-PV dictionary contains 830 nonconstant candidate terms. Five-fold training-only Lasso-LARS CV selects degree and penalty. This is a deliberately restricted physics-guided dictionary, not the paper's exact BASPC method or an exhaustive quadratic basis. All reference scenarios are held out from training; the same reference is used for paired prediction errors and distribution comparison. Per-output fitting and prediction times exclude the shared training solve time, which is listed separately.
+
+The CLI supports other PV counts (1–55); use matching --pv-count and --reference-samples for the surrogate script. Correlated PV, EVs, heat pumps, thermal limits and hosting-capacity optimization are future work. The original 55-dimensional results and scripts are unchanged.
+
 ## Technology
 
 - Python
@@ -161,7 +183,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 4: base-case surrogate benchmark completed; robustness checks pending.**
+**In development — Phase 5: base case completed; mixed-input DER extension ready for local validation.**
 
 ## License
 
