@@ -196,7 +196,16 @@ Even the central zero-PV case exceeds the illustrative 253 V threshold. The inhe
 
 The same 1,000 independent-input LHS draws (seed 4201) are reused across all settings to reduce sampling variation between comparisons. The joint empirical voltage violation probability is screened against a hypothetical 5% risk criterion. Highest tested feasible output, if any, is a discrete screening result, not a continuous optimum or statistically certified hosting capacity. No thermal constraints, annual operating scenarios, grid-code compliance or upstream voltage-control feasibility are implied. The original source/master and existing benchmark files are not changed.
 
-The separate 10,000-sample full-PV reference and mixed-PCE benchmark remain available with the commands above.
+### Measured 39,000-solve voltage-risk screen
+
+The local run completed in 49.256 s using 1,000 common LHS scenarios per setting. At 1.05 pu every tested output, including zero PV, violated the voltage screen in all sampled scenarios. At 1.025 pu, 92.326 kW (scale 1.0) had 4.3% empirical overvoltage risk, and 115.407 kW (scale 1.25) had 100%. At 1.00 pu the highest tested output of 138.489 kW (scale 1.5) had no observed violations; this is a tested lower bound on the maximum feasible output in this screening exercise, not a capacity limit. No sampled undervoltage occurred at any setting. The loss minimum on the tested grid was at scale 0.7 for all three settings.
+
+The near-boundary case (1.025 pu, full 30-PV layout) is selected for independent surrogate validation. Run a fresh 10,000-point LHS reference (seed 42, distinct from screening seed 4201) and fit the two surrogate models using independent training designs:
+
+    python scripts/run_der_reference.py --samples 10000 --source-pu 1.025
+    python scripts/run_der_surrogate.py --source-pu 1.025
+
+The original 1.05 pu case remains the default. Alternate setpoints have separate filenames and source-voltage metadata. The benchmark reports paired event misclassification fractions (missed violations and false alarms as percentages of all reference scenarios), marginal risk, and joint voltage risk. The selected case tests the accuracy of predictions near the voltage threshold, rather than relying on trivial 0% or 100% risk estimates. The 10,000-point design is a holdout, not used to select regression hyperparameters. These are snapshot estimates; no formal confidence guarantee or thermal feasibility is claimed.
 
 ## Technology
 
@@ -223,7 +232,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening and mixed-PCE validation pending.**
+**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary mixed-PCE validation pending.**
 
 ## License
 

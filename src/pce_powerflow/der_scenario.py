@@ -55,14 +55,27 @@ class DERScenario:
         return p, q, pv
 
 
+def scenario_tag(n_pv, source_pu):
+    """Keep legacy filenames for the original source voltage."""
+    if not np.isfinite(source_pu) or not 0.9 <= source_pu <= 1.1:
+        raise ValueError("Source voltage must be within 0.9-1.1 pu")
+    suffix = "" if source_pu == 1.05 else f"_source{source_pu:.6f}".rstrip("0").rstrip(".")
+    return f"der_{n_pv}pv{suffix}"
+
+
 class DERFeeder:
     """One compiled snapshot, with separate single-phase unity-PF generators."""
-    def __init__(self, master, scenario):
+    def __init__(self, master, scenario, source_pu=1.05):
         from .power_flow import compile_snapshot
         self.scenario = scenario
         self.dss = dss = compile_snapshot(master)
         dss.Command("set tolerance=1e-9")
         dss.Command("set maxiterations=100")
+        scenario_tag(len(scenario.pv_indices), source_pu)
+        dss.Command(f"edit Vsource.Source pu={source_pu}")
+        dss.Vsources.Name("source")
+        if not np.isclose(dss.Vsources.PU(), source_pu, atol=1e-8, rtol=0):
+            raise RuntimeError("Source voltage readback mismatch")
         self.load_names = [name.lower() for name in scenario.names]
         self.pv_names, self.pv_buses = [], []
         for j, i in enumerate(scenario.pv_indices):
