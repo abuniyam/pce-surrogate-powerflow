@@ -207,6 +207,18 @@ The near-boundary case (1.025 pu, full 30-PV layout) is selected for independent
 
 The original 1.05 pu case remains the default. Alternate setpoints have separate filenames and source-voltage metadata. The benchmark reports paired event misclassification fractions (missed violations and false alarms as percentages of all reference scenarios), marginal risk, and joint voltage risk. The selected case tests the accuracy of predictions near the voltage threshold, rather than relying on trivial 0% or 100% risk estimates. The 10,000-point design is a holdout, not used to select regression hyperparameters. These are snapshot estimates; no formal confidence guarantee or thermal feasibility is claimed.
 
+### Near-boundary surrogate result and diagnostic
+
+At source 1.025 pu and scheduled PV output 92.326 kW, the local 10,000-sample reference completed in 13.547 s. Maximum LV voltage: mean 252.4654 V, standard deviation 0.3021 V, P95 253.0082 V. The observed joint voltage violation frequency was 5.26% (526 cases, all overvoltage). This exceeds the experimental 5% screen, whereas the earlier 1,000-sample screen gave 4.3%; neither establishes the true risk exactly.
+
+At 800 training samples, direct ridge and mixed PCE estimates of joint voltage risk were 1.63% and 0.75%, respectively. Ridge missed 391 of the 526 violations and generated 28 false alarms; PCE missed 453 and generated 2 false alarms. Both would make an incorrect feasibility decision relative to this finite reference. The remaining per-output metrics are retained in the local benchmark CSV.
+
+One hypothesis is that direct regression on the maximum of many node voltages smooths changes in the active critical node. The following diagnostic prints the existing benchmark metrics and replays the saved 10,000-scenario design to count critical nodes, near-ties and threshold exceedances:
+
+    python scripts/audit_der_critical_nodes.py
+
+This is exploratory, not proof of the cause or a new independent validation. A revised model must choose critical nodes using training/development data and be evaluated on fresh holdout scenarios, with missed violations and risk estimation error reported. No existing results are overwritten.
+
 ## Technology
 
 - Python
@@ -232,7 +244,7 @@ The downloader records the source location. Please consult the upstream project 
 
 ## Status
 
-**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary mixed-PCE validation pending.**
+**In development — Phase 5: base case completed; mixed-input DER smoke test completed; central power balance verified; voltage-risk screening completed; near-boundary benchmark completed; risk underestimation under investigation.**
 
 ## License
 
